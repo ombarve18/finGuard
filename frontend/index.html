@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MoveWise - Smart Transportation Optimization</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body, html {
+            height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #f5f5f5;
+        }
+
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 200px;
+            height: 100vh;
+            background: linear-gradient(135deg, #0C2340 0%, #185FA5 100%);
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            z-index: 100;
+        }
+
+        .sidebar-logo {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .sidebar-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .sidebar-item {
+            padding: 12px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .sidebar-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .sidebar-item.active {
+            background: rgba(255, 255, 255, 0.2);
+            font-weight: 600;
+        }
+
+        .sidebar-icon {
+            font-size: 16px;
+        }
+
+        .main-content {
+            margin-left: 200px;
+            background: #f5f5f5;
+        }
+
+        .top-bar {
+            background: white;
+            border-bottom: 1px solid #e0e0e0;
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+
+        .top-bar-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #0b0b0b;
+        }
+
+        .top-bar-info {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .status-light {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #0F6E56;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .content {
+            padding: 24px;
+            max-width: 1600px;
+        }
+
+        .section-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #0b0b0b;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 16px;
+            margin-top: 24px;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .kpi-card {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 16px;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .kpi-card:hover {
+            border-color: #378ADD;
+            box-shadow: 0 4px 12px rgba(24, 95, 165, 0.1);
+        }
+
+        .kpi-icon {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+
+        .kpi-value {
+            font-size: 22px;
+            font-weight: 700;
+            color: #0b0b0b;
+        }
+
+        .kpi-label {
+            font-size: 11px;
+            color: #666;
+            margin-top: 4px;
+        }
+
+        .kpi-trend {
+            font-size: 12px;
+            font-weight: 600;
+            color: #0F6E56;
+            margin-top: 4px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .card-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #0b0b0b;
+        }
+
+        .card-action {
+            font-size: 12px;
+            color: #378ADD;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .card-action:hover {
+            color: #1575C8;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 250px;
+            margin: 16px 0;
+        }
+
+        .route-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .route-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            border-bottom: 1px solid #e0e0e0;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .route-item:hover {
+            background: #f5f5f5;
+        }
+
+        .route-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+        }
+
+        .route-id {
+            font-weight: 600;
+            font-size: 13px;
+            color: #0b0b0b;
+            min-width: 35px;
+        }
+
+        .route-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .route-name {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .route-demand {
+            font-size: 11px;
+            color: #999;
+        }
+
+        .route-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .occupancy-bar {
+            width: 60px;
+            height: 6px;
+            background: #e0e0e0;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .occupancy-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.3s;
+        }
+
+        .alert-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            color: white;
+        }
+
+        .alert-critical {
+            background: #E24B4A;
+        }
+
+        .alert-warning {
+            background: #BA7517;
+        }
+
+        .alert-ok {
+            background: #0F6E56;
+        }
+
+        .metric-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .metric-row:last-child {
+            border-bottom: none;
+        }
+
+        .metric-label {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .metric-value {
+            font-size: 14px;
+            font-weight: 600;
+            color: #0b0b0b;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 0;
+            border-bottom: 1px solid #e0e0e0;
+            margin: 0 -20px 20px;
+            padding: 0 20px;
+        }
+
+        .tab {
+            padding: 12px 16px;
+            border-bottom: 2px solid transparent;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            color: #666;
+            transition: all 0.2s;
+        }
+
+        .tab.active {
+            border-bottom-color: #378ADD;
+            color: #378ADD;
+        }
+
+        .tab:hover {
+            color: #0b0b0b;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-20px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 16px;
+        }
+
+        .modal-close {
+            float: right;
+            cursor: pointer;
+            font-size: 20px;
+            color: #999;
+        }
+
+        .btn-primary {
+            background: #378ADD;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .btn-primary:hover {
+            background: #1575C8;
+        }
+
+        .btn-secondary {
+            background: #f5f5f5;
+            color: #0b0b0b;
+            border: 1px solid #e0e0e0;
+            padding: 10px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .insight {
+            background: linear-gradient(135deg, #E6F1FB 0%, #F0F7FF 100%);
+            border-left: 4px solid #378ADD;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+        }
+
+        .insight-title {
+            font-size: 12px;
+            font-weight: 600;
+            color: #378ADD;
+        }
+
+        .insight-text {
+            font-size: 12px;
+            color: #666;
+            margin-top: 4px;
+        }
+
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 70px;
+                padding: 10px;
+            }
+
+            .sidebar-logo {
+                font-size: 12px;
+                justify-content: center;
+            }
+
+            .sidebar-item {
+                justify-content: center;
+                padding: 10px;
+            }
+
+            .main-content {
+                margin-left: 70px;
+            }
+
+            .kpi-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .grid-2, .grid-3 {
+                grid-template-columns: 1fr;
+            }
+
+            .content {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div class="sidebar-logo">MoveWise</div>
+        <div class="sidebar-menu">
+            <div class="sidebar-item active" onclick="switchPage('overview')">
+                <span class="sidebar-icon">📊</span>
+                <span>Overview</span>
+            </div>
+            <div class="sidebar-item" onclick="switchPage('fleet')">
+                <span class="sidebar-icon">🚌</span>
+                <span>Fleet Mgmt</span>
+            </div>
+            <div class="sidebar-item" onclick="switchPage('analytics')">
+                <span class="sidebar-icon">📈</span>
+                <span>Analytics</span>
+            </div>
+            <div class="sidebar-item" onclick="switchPage('alerts')">
+                <span class="sidebar-icon">⚠️</span>
+                <span>Alerts</span>
+            </div>
+            <div class="sidebar-item" onclick="switchPage('optimizer')">
+                <span class="sidebar-icon">⚙️</span>
+                <span>Optimizer</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="top-bar">
+            <div>
+                <div class="top-bar-title" id="page-title">System Overview</div>
+            </div>
+            <div class="top-bar-info">
+                <div>Last updated: <span id="last-update">8:32 AM</span></div>
+                <div><span class="status-light"></span> System Active</div>
+            </div>
+        </div>
+
+        <div class="content">
+
+            <!-- Overview Page -->
+            <div id="overview-page" class="page active">
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-icon">🚌</div>
+                        <div class="kpi-value">148</div>
+                        <div class="kpi-label">Active Buses</div>
+                        <div class="kpi-trend">+3 today</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon">📍</div>
+                        <div class="kpi-value">24</div>
+                        <div class="kpi-label">Routes Monitored</div>
+                        <div class="kpi-trend">3 alerts</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon">⏱</div>
+                        <div class="kpi-value">2.3h</div>
+                        <div class="kpi-label">Saved Today</div>
+                        <div class="kpi-trend">vs baseline</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon">💰</div>
+                        <div class="kpi-value">₹2.4k</div>
+                        <div class="kpi-label">Cost Savings</div>
+                        <div class="kpi-trend">Today's rate</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon">♻️</div>
+                        <div class="kpi-value">180kg</div>
+                        <div class="kpi-label">CO₂ Prevented</div>
+                        <div class="kpi-trend">-14% daily</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon">📊</div>
+                        <div class="kpi-value">84%</div>
+                        <div class="kpi-label">Fleet Util.</div>
+                        <div class="kpi-trend">+8% week</div>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Live Route Status</div>
+                            <div class="card-action" onclick="openModal('route-detail')">View All →</div>
+                        </div>
+                        <div class="route-list" id="route-status-list"></div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Crowding Forecast (8AM - 12PM)</div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="forecast-chart" role="img" aria-label="Hourly crowding forecast"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Key Insights</div>
+                        </div>
+                        <div class="insight">
+                            <div class="insight-title">↑ Route R1 Peak Alert</div>
+                            <div class="insight-text">R1 crowding expected to hit 130% at 9:15 AM. Recommend adding 2 buses from R3.</div>
+                        </div>
+                        <div class="insight">
+                            <div class="insight-title">✓ Optimal Reallocation</div>
+                            <div class="insight-text">Current allocation reduces wait times by 8.2 min vs yesterday. Fuel efficiency up 12%.</div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">System Performance</div>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Prediction Accuracy</span>
+                            <span class="metric-value">94.2%</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Average Wait Time</span>
+                            <span class="metric-value">12.3 min</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Fleet Availability</span>
+                            <span class="metric-value">98.7%</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Passenger Satisfaction</span>
+                            <span class="metric-value">4.6/5.0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Fleet Management Page -->
+            <div id="fleet-page" class="page">
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-value">148</div>
+                        <div class="kpi-label">Total Fleet</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-value">142</div>
+                        <div class="kpi-label">Operational</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-value">6</div>
+                        <div class="kpi-label">In Maintenance</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-value">98.7%</div>
+                        <div class="kpi-label">Availability</div>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Fleet Allocation</div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="allocation-chart" role="img" aria-label="Fleet allocation by route"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Bus Utilization</div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="utilization-chart" role="img" aria-label="Bus utilization trend"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Routes & Capacity</div>
+                        <div class="card-action" onclick="openModal('optimize')">Optimize →</div>
+                    </div>
+                    <div class="route-list" id="fleet-routes-list"></div>
+                </div>
+            </div>
+
+            <!-- Analytics Page -->
+            <div id="analytics-page" class="page">
+                <div class="tabs">
+                    <div class="tab active" onclick="switchTab(this, 'week')">This Week</div>
+                    <div class="tab" onclick="switchTab(this, 'month')">This Month</div>
+                    <div class="tab" onclick="switchTab(this, 'year')">This Year</div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Crowding Trend</div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="trend-chart" role="img" aria-label="Weekly crowding trend"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Cost Impact</div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="cost-chart" role="img" aria-label="Cost savings by day"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid-3">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Savings Summary</div>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Fuel Saved</span>
+                            <span class="metric-value">₹50.4k</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">CO₂ Reduced</span>
+                            <span class="metric-value">4.2t</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Hours Saved</span>
+                            <span class="metric-value">156h</span>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Passenger Impact</div>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Avg Wait Time ↓</span>
+                            <span class="metric-value">-8.2 min</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Comfort Score ↑</span>
+                            <span class="metric-value">+0.8</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Satisfaction</span>
+                            <span class="metric-value">4.6/5.0</span>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Operational Gains</div>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Utilization ↑</span>
+                            <span class="metric-value">+12%</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Efficiency ↑</span>
+                            <span class="metric-value">+18%</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Prediction Acc.</span>
+                            <span class="metric-value">94.2%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alerts Page -->
+            <div id="alerts-page" class="page">
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-value" style="color: #E24B4A;">3</div>
+                        <div class="kpi-label">Critical</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-value" style="color: #BA7517;">8</div>
+                        <div class="kpi-label">Warning</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-value" style="color: #0F6E56;">142</div>
+                        <div class="kpi-label">Normal</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Active Alerts</div>
+                    </div>
+                    <div id="alerts-list"></div>
+                </div>
+            </div>
+
+            <!-- Optimizer Page -->
+            <div id="optimizer-page" class="page">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Fleet Optimization Engine</div>
+                    </div>
+                    <div style="padding: 20px 0;">
+                        <div style="margin-bottom: 20px;">
+                            <div style="font-size: 13px; font-weight: 600; margin-bottom: 8px;">Scenario: Peak Hour Reallocation (9 AM)</div>
+                            <div class="insight" style="margin: 0;">
+                                <div class="insight-title">Current Prediction</div>
+                                <div class="insight-text">R1: 125% | R2: 45% | R3: 31% | R4: 58% - Average Wait: 12.3 min</div>
+                            </div>
+                        </div>
+
+                        <div style="margin-bottom: 20px;">
+                            <div style="font-size: 12px; font-weight: 600; color: #666; margin-bottom: 8px;">Add buses to R1</div>
+                            <input type="range" id="opt-r1" min="0" max="5" value="2" oninput="updateOptimization()" style="width: 100%; accent-color: #378ADD;">
+                            <div style="font-size: 12px; color: #0b0b0b; margin-top: 4px;">+<span id="opt-r1-val">2</span> buses</div>
+                        </div>
+
+                        <div style="margin-bottom: 20px;">
+                            <div style="font-size: 12px; font-weight: 600; color: #666; margin-bottom: 8px;">Add buses to R4</div>
+                            <input type="range" id="opt-r4" min="0" max="3" value="1" oninput="updateOptimization()" style="width: 100%; accent-color: #378ADD;">
+                            <div style="font-size: 12px; color: #0b0b0b; margin-top: 4px;">+<span id="opt-r4-val">1</span> buses</div>
+                        </div>
+
+                        <div style="background: #f0faf8; border-left: 4px solid #0F6E56; padding: 16px; border-radius: 6px; margin: 20px 0;">
+                            <div style="font-size: 13px; font-weight: 600; color: #0F6E56; margin-bottom: 12px;">Projected Improvements</div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                                <div>
+                                    <div style="font-size: 11px; color: #666;">Avg Crowding</div>
+                                    <div style="font-size: 18px; font-weight: 700; color: #0F6E56;">-18%</div>
+                                </div>
+                                <div>
+                                    <div style="font-size: 11px; color: #666;">Wait Time</div>
+                                    <div style="font-size: 18px; font-weight: 700; color: #0F6E56;">-8.2 min</div>
+                                </div>
+                                <div>
+                                    <div style="font-size: 11px; color: #666;">Daily Cost Savings</div>
+                                    <div style="font-size: 18px; font-weight: 700; color: #0F6E56;">₹1,860</div>
+                                </div>
+                                <div>
+                                    <div style="font-size: 11px; color: #666;">CO₂ Prevented</div>
+                                    <div style="font-size: 18px; font-weight: 700; color: #0F6E56;">270 kg</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button class="btn-primary" style="width: 100%;">Apply Optimization</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close" onclick="closeModal()">×</span>
+            <div id="modal-content"></div>
+        </div>
+    </div>
+
+    <script>
+        const routeData = [
+            { id: 'R1', name: 'Main City Express', predicted: 280, capacity: 150, status: 'OVERCROWDED', occupancy: 187 },
+            { id: 'R2', name: 'North Valley Line', predicted: 110, capacity: 150, status: 'LOW', occupancy: 73 },
+            { id: 'R3', name: 'South Ring', predicted: 70, capacity: 150, status: 'LOW', occupancy: 47 },
+            { id: 'R4', name: 'Airport Connector', predicted: 230, capacity: 200, status: 'HIGH', occupancy: 115 }
+        ];
+
+        const alertData = [
+            { route: 'R1', time: '9:15 AM', message: 'Expected crowding 130% - Recommend 2 buses', severity: 'critical' },
+            { route: 'R3', time: '9:45 AM', message: 'Low utilization 31% - Can reallocate', severity: 'warning' },
+            { route: 'R4', time: '10:00 AM', message: 'Approaching capacity peak', severity: 'warning' },
+            { route: 'R2', time: '10:30 AM', message: 'Good utilization levels', severity: 'ok' }
+        ];
+
+        let forecastChart, trendChart, costChart, allocationChart, utilizationChart;
+
+        function switchPage(page) {
+            // Hide all pages
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(page + '-page').classList.add('active');
+
+            // Update sidebar
+            document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+            event.target.closest('.sidebar-item').classList.add('active');
+
+            // Update title
+            const titles = {
+                overview: 'System Overview',
+                fleet: 'Fleet Management',
+                analytics: 'Analytics & Reports',
+                alerts: 'Alerts & Events',
+                optimizer: 'Optimization Engine'
+            };
+            document.getElementById('page-title').textContent = titles[page];
+
+            // Render charts when switching to relevant pages
+            setTimeout(() => {
+                if (page === 'overview') renderOverviewCharts();
+                if (page === 'fleet') renderFleetCharts();
+                if (page === 'analytics') renderAnalyticsCharts();
+            }, 100);
+        }
+
+        function switchTab(el, tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            el.classList.add('active');
+        }
+
+        function renderRouteStatus() {
+            const list = document.getElementById('route-status-list');
+            list.innerHTML = routeData.map(r => {
+                const percent = Math.round((r.occupancy / r.capacity) * 100);
+                const badgeClass = r.status === 'OVERCROWDED' ? 'alert-critical' : r.status === 'HIGH' ? 'alert-warning' : 'alert-ok';
+                return `
+                    <div class="route-item">
+                        <div class="route-left">
+                            <div class="route-id">${r.id}</div>
+                            <div class="route-info">
+                                <div class="route-name">${r.name}</div>
+                                <div class="route-demand">${r.predicted} passengers</div>
+                            </div>
+                        </div>
+                        <div class="route-right">
+                            <div class="occupancy-bar">
+                                <div class="occupancy-fill" style="width: ${Math.min(percent, 100)}%; background: ${percent > 100 ? '#E24B4A' : percent > 80 ? '#BA7517' : '#0F6E56'};"></div>
+                            </div>
+                            <div style="font-size: 11px; font-weight: 600; min-width: 30px; text-align: right;">${percent}%</div>
+                            <div class="alert-badge ${badgeClass}">${r.status}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderFleetRoutes() {
+            const list = document.getElementById('fleet-routes-list');
+            list.innerHTML = routeData.map(r => {
+                const percent = Math.round((r.occupancy / r.capacity) * 100);
+                return `
+                    <div class="route-item">
+                        <div class="route-left">
+                            <div class="route-id">${r.id}</div>
+                            <div class="route-info">
+                                <div class="route-name">${r.name}</div>
+                                <div class="route-demand">Capacity: ${r.capacity} | Predicted: ${r.predicted}</div>
+                            </div>
+                        </div>
+                        <div class="route-right">
+                            <div style="font-size: 11px; font-weight: 600;">${percent}%</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderAlerts() {
+            const list = document.getElementById('alerts-list');
+            list.innerHTML = alertData.map(a => {
+                const iconColor = a.severity === 'critical' ? '#E24B4A' : a.severity === 'warning' ? '#BA7517' : '#0F6E56';
+                const bgColor = a.severity === 'critical' ? '#FEF0F0' : a.severity === 'warning' ? '#FEF7E6' : '#F0FAF8';
+                return `
+                    <div class="metric-row" style="border: none; padding: 12px; background: ${bgColor}; margin-bottom: 8px; border-radius: 6px; border-left: 4px solid ${iconColor};">
+                        <div style="flex: 1;">
+                            <div style="font-size: 12px; font-weight: 600; color: #0b0b0b;">${a.route} — ${a.message}</div>
+                            <div style="font-size: 11px; color: #666; margin-top: 4px;">${a.time}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderOverviewCharts() {
+            const ctx = document.getElementById('forecast-chart');
+            if (ctx && !forecastChart) {
+                forecastChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: ['8 AM', '9 AM', '10 AM', '11 AM', '12 PM'],
+                        datasets: [{
+                            label: 'Crowding %',
+                            data: [45, 125, 95, 72, 58],
+                            borderColor: '#378ADD',
+                            backgroundColor: 'rgba(55, 138, 221, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 4,
+                            pointBackgroundColor: '#378ADD'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            y: { min: 0, max: 150 }
+                        }
+                    }
+                });
+            }
+        }
+
+        function renderFleetCharts() {
+            const ctx1 = document.getElementById('allocation-chart');
+            if (ctx1 && !allocationChart) {
+                allocationChart = new Chart(ctx1, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['R1', 'R2', 'R3', 'R4'],
+                        datasets: [{
+                            data: [45, 32, 28, 43],
+                            backgroundColor: ['#378ADD', '#0F6E56', '#BA7517', '#185FA5']
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'bottom' }
+                        }
+                    }
+                });
+            }
+
+            const ctx2 = document.getElementById('utilization-chart');
+            if (ctx2 && !utilizationChart) {
+                utilizationChart = new Chart(ctx2, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                        datasets: [{
+                            label: 'Utilization %',
+                            data: [72, 78, 81, 84, 86, 65, 52],
+                            backgroundColor: '#378ADD'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            y: { min: 0, max: 100 }
+                        }
+                    }
+                });
+            }
+        }
+
+        function renderAnalyticsCharts() {
+            const ctx1 = document.getElementById('trend-chart');
+            if (ctx1 && !trendChart) {
+                trendChart = new Chart(ctx1, {
+                    type: 'line',
+                    data: {
+                        labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                        datasets: [{
+                            label: 'Avg Crowding',
+                            data: [68, 72, 65, 78, 72, 58, 45],
+                            borderColor: '#185FA5',
+                            backgroundColor: 'rgba(24, 95, 165, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false }
+                        }
+                    }
+                });
+            }
+
+            const ctx2 = document.getElementById('cost-chart');
+            if (ctx2 && !costChart) {
+                costChart = new Chart(ctx2, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                        datasets: [{
+                            label: 'Daily Savings ₹',
+                            data: [2100, 2340, 2150, 2500, 2280, 1800, 1200],
+                            backgroundColor: '#0F6E56'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false }
+                        }
+                    }
+                });
+            }
+        }
+
+        function openModal(type) {
+            const modal = document.getElementById('modal');
+            const content = document.getElementById('modal-content');
+
+            if (type === 'route-detail') {
+                content.innerHTML = `<div class="modal-title">All Routes Detail</div><div class="route-list" style="max-height: 300px;" id="modal-routes"></div>`;
+                document.getElementById('modal-routes').innerHTML = routeData.map(r => {
+                    const percent = Math.round((r.occupancy / r.capacity) * 100);
+                    return `
+                        <div class="route-item">
+                            <div class="route-left">
+                                <div class="route-id">${r.id}</div>
+                                <div class="route-info">
+                                    <div class="route-name">${r.name}</div>
+                                    <div class="route-demand">${r.predicted} / ${r.capacity} capacity</div>
+                                </div>
+                            </div>
+                            <div class="route-right">
+                                <div style="font-weight: 600; color: ${percent > 100 ? '#E24B4A' : '#0b0b0b'};">${percent}%</div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } else if (type === 'optimize') {
+                content.innerHTML = `
+                    <div class="modal-title">Optimize Allocation</div>
+                    <p>Use the Optimizer page to test scenarios and apply changes.</p>
+                    <button class="btn-primary" onclick="switchPage('optimizer'); closeModal()" style="width: 100%; margin-top: 12px;">Go to Optimizer →</button>
+                `;
+            }
+
+            modal.classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+        }
+
+        function updateOptimization() {
+            document.getElementById('opt-r1-val').textContent = document.getElementById('opt-r1').value;
+            document.getElementById('opt-r4-val').textContent = document.getElementById('opt-r4').value;
+        }
+
+        // Update time every 30 seconds
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('last-update').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+        }, 30000);
+
+        // Initial render
+        renderRouteStatus();
+        renderFleetRoutes();
+        renderAlerts();
+        renderOverviewCharts();
+    </script>
+</body>
+</html>
